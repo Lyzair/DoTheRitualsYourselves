@@ -288,6 +288,12 @@ namespace DoTheRitualsYourselves.Core
             return false;
         }
 
+        private static bool IsOtherPlayerFactionsMap(Map map)
+        {
+            Faction owner = map?.ParentFaction;
+            return owner != null && owner.IsPlayer && owner != Faction.OfPlayer;
+        }
+
         public static bool TryStart(this Ritual ritual)
         {
             RitualExtraData extra = ritual.GetRitualExtraData();
@@ -295,7 +301,7 @@ namespace DoTheRitualsYourselves.Core
                 return false;
 
             Thing ritualSpot = extra.ritualSpot;
-            if (ritualSpot != null && ritualSpot.Spawned)
+            if (ritualSpot != null && ritualSpot.Spawned && !IsOtherPlayerFactionsMap(ritualSpot.Map))
             {
                 string reason = "";
                 if (ritual.TryStart(ref reason, false, false, ritualSpot.Map))
@@ -304,6 +310,9 @@ namespace DoTheRitualsYourselves.Core
             
             foreach (Map map in Find.Maps)
             {
+                // With several player factions (multiplayer colonies), each starts its rituals on its own maps.
+                if (IsOtherPlayerFactionsMap(map))
+                    continue;
                 string reason = "";
                 if (ritual.TryStart(ref reason, false, false, map))
                     return true;
